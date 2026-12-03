@@ -1,0 +1,9 @@
+node_modules/
+*.log
+# NUNCA versionar a planilha de agregados nem dado real (nomes, placas e FAIXAS de cálculo são sigilosos)
+*.xlsx
+*.xlsm
+*.xls
+*.csv
+*.pdf
+*.xml
