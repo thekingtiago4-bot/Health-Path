@@ -12,7 +12,7 @@ JS puro, sem framework e sem build. Antes ficava em `thekingtiago4-bot/Health-Lo
 
 ## Como funciona (2.0.x)
 - Base fixa Araraquara/SP (código IBGE 3503208), linha cinza que não sai; de fábrica base + 4 linhas de cidade (mínimo 5; + Linha / − Linha, máx. 11 cidades). Linhas vazias são ignoradas.
-- Sempre ida e volta: ida = base → … → última cidade; volta = última → base (rota própria). Ordem arrumada sozinha: menor giro pela distância de estrada (`table` do OSRM, uma consulta; se falhar, linha reta); vai primeiro à cidade mais perto da base.
+- Sempre ida e volta: ida = base → … → última cidade; volta = última → base (rota própria). Ordem arrumada sozinha (2.1.0, pedido do Tiago: "a sequência vem embaralhada"): a última cidade da ida é SEMPRE a MAIS LONGE da base, e o caminho até ela é o mais curto passando por todas (conta exata, `melhorGiro`), pela distância de estrada (`table` do OSRM, uma consulta; se falhar, linha reta). Assim vai das mais perto até a mais longe, cidade a cidade.
 - KM e tempo "como o Google Maps": rota mais rápida, média Valhalla (valhalla1.openstreetmap.de) + OSRM (routing.openstreetmap.de). Pedágio: só avisa sim/não (`has_toll` do Valhalla), sem valor.
 - Motorista ou placa: autocompletar (começo da placa ou pedaço do nome; ↑ ↓ Enter). Cadastro = planilha de agregados carregada NO APARELHO ("Carregar planilha", leitor .xlsx próprio) → localStorage `hp:cad`.
 - Frete = KM total × faixa do motorista; "-" na planilha = sem faixa (só KM). Enter calcula; o formulário zera sozinho; lista "Rotas calculadas" em sessionStorage `hp:lista`.

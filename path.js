@@ -8,7 +8,7 @@
    - PRECISA DE REDE: toda consulta é feita na hora (nada de resultado guardado). */
 (function () {
   'use strict';
-  const VERSAO = '2.0.1';
+  const VERSAO = '2.1.0';
   const VAL = 'https://valhalla1.openstreetmap.de/route', OSRM = 'https://routing.openstreetmap.de/routed-car/';
   /* mapa de fundo SEM nomes de cidade (os nomes são do app): Esri cinza-claro / cinza-escuro, conforme o tema */
   const TILE = () => 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_' + (document.documentElement.getAttribute('data-tema') === 'claro' ? 'Light' : 'Dark') + '_Gray_Base/MapServer/tile/';
@@ -191,9 +191,10 @@
   }
 
   /* ---------- arrumar a ordem das cidades ----------
-     Sai da base, passa por todas as cidades e volta para a base pelo menor giro possível (sem vai-e-volta).
-     Distância entre cidades: pela estrada (serviço OSRM, uma consulta só); se não responder, linha reta entre as sedes.
-     O giro pode ser feito nos dois sentidos com a mesma distância: vai primeiro para a cidade MAIS PERTO da base. */
+     Pedido do Tiago: a ordem digitada vem EMBARALHADA. Sai de Araraquara, vai pegando as mais perto, cidade a cidade,
+     até chegar na MAIS LONGE (última da ida); de lá volta direto para a base.
+     = caminho mais curto base → … → cidade mais longe, passando por todas (conta exata).
+     Distância entre cidades: pela estrada (serviço OSRM, uma consulta só); se não responder, linha reta entre as sedes. */
   function reta(a, b) {
     const r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
@@ -209,7 +210,7 @@
       return (i, k) => d[i][k] == null ? reta(pts[i], pts[k]) * 1.3 : d[i][k] / 1000;
     } catch (e) { clearTimeout(to); return (i, k) => reta(pts[i], pts[k]); }
   }
-  function melhorGiro(n, d) {   // pontos 0 (base) … n-1; devolve a ordem das cidades 1..n-1
+  function melhorGiro(n, d) {   // pontos 0 (base) … n-1; devolve a ordem das cidades 1..n-1 (ida: base → … → a mais longe)
     const k = n - 1; if (k <= 1) return k ? [1] : [];
     const T = 1 << k, dp = new Float64Array(T * k).fill(Infinity), de = new Int8Array(T * k).fill(-1);
     for (let j = 0; j < k; j++) dp[(1 << j) * k + j] = d(0, j + 1);
@@ -217,10 +218,10 @@
       const v = dp[m * k + j]; if (!(m & (1 << j)) || v === Infinity) continue;
       for (let x = 0; x < k; x++) { if (m & (1 << x)) continue; const m2 = m | (1 << x), c = v + d(j + 1, x + 1); if (c < dp[m2 * k + x]) { dp[m2 * k + x] = c; de[m2 * k + x] = j; } }
     }
-    let melhor = Infinity, j = -1; for (let x = 0; x < k; x++) { const c = dp[(T - 1) * k + x] + d(x + 1, 0); if (c < melhor - 1e-9) { melhor = c; j = x; } }
+    /* a ÚLTIMA cidade da ida é sempre a MAIS LONGE da base; o caminho até ela é o mais curto passando por todas as outras */
+    let j = 0; for (let x = 1; x < k; x++) if (d(0, x + 1) > d(0, j + 1) + 1e-9) j = x;
     const seq = []; for (let m = T - 1; j >= 0;) { seq.unshift(j + 1); const p = de[m * k + j]; m &= ~(1 << j); j = p; }
-    const ida = d(0, seq[0]), volta = d(seq[seq.length - 1], 0);
-    return volta < ida - 1e-6 ? seq.reverse() : seq;   // começa pela ponta mais perto da base
+    return seq;
   }
   async function ordenar(cidades) {
     const pts = [BASE, ...cidades]; if (cidades.length < 2) return cidades;
@@ -321,7 +322,7 @@
     $('#res-tempo').textContent = tempo(r.min);
     $('#res-trechos').innerHTML = r.trechos.map((t, i) => '<li><span><i>' + (i + 1) + '</i>' + esc(t.de.nome) + ' → ' + esc(t.para.nome) + (t.volta ? ' <small>volta</small>' : '') + '</span><b>' + km1(t.km) + ' km · ' + tempo(t.tempo) + '</b></li>').join('');
     const pd = $('#res-pedagio'); pd.textContent = textoPedagio(r.pIda, r.pVolta); pd.hidden = !pd.textContent;
-    const ao = $('#res-ordem'); ao.hidden = !r.arrumou; ao.textContent = r.arrumou ? 'Ordem arrumada pelo mapa: ' + r.pts.slice(1).map(m => m.nome).join(' → ') + '.' : '';
+    const ao = $('#res-ordem'); ao.hidden = !r.arrumou; ao.textContent = r.arrumou ? 'Ordem arrumada (da mais perto até a mais longe): ' + r.pts.slice(1).map(m => m.nome).join(' → ') + '.' : '';
     desenhar(r.pts, r.trechos);
     const el = $('#res'); el.hidden = false; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   }
