@@ -16,7 +16,7 @@ JS puro, sem framework e sem build. Antes ficava em `thekingtiago4-bot/Health-Lo
 - KM e tempo "como o Google Maps": rota mais rápida, média Valhalla (valhalla1.openstreetmap.de) + OSRM (routing.openstreetmap.de). Pedágio: só avisa sim/não (`has_toll` do Valhalla), sem valor.
 - Motorista ou placa: autocompletar (começo da placa ou pedaço do nome; ↑ ↓ Enter). Cadastro = planilha de agregados carregada NO APARELHO ("Carregar planilha", leitor .xlsx próprio) → localStorage `hp:cad`.
 - Frete = KM total × faixa do motorista; "-" na planilha = sem faixa (só KM). Enter calcula; o formulário zera sozinho; lista "Rotas calculadas" em sessionStorage `hp:lista`.
-- Mapa: fundo Esri cinza sem nomes (claro/escuro), ida cheia, volta tracejada laranja.
+- Mapa (2.2.0): **Leaflet 1.9.4** (`vendor/`, sem CDN; no `Health-Path.html` vai embutido por `montar.js`) com fundo Esri cinza sem nomes (claro/escuro), ida cheia, volta tracejada laranja, cidades numeradas (B = base), escala e botões + −; roda do mouse NÃO dá zoom (a página rola).
 - Dentro de iframe (Ctrl+D do Health Search): `html.embutido`; Esc/Ctrl+D mandam `{hp:'fechar'}` ao pai; recebe `{hp:'foco'}`.
 
 ## Regras do Tiago

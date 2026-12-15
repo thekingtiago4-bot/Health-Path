@@ -8,7 +8,7 @@
    - PRECISA DE REDE: toda consulta é feita na hora (nada de resultado guardado). */
 (function () {
   'use strict';
-  const VERSAO = '2.1.0';
+  const VERSAO = '2.2.0';
   const VAL = 'https://valhalla1.openstreetmap.de/route', OSRM = 'https://routing.openstreetmap.de/routed-car/';
   /* mapa de fundo SEM nomes de cidade (os nomes são do app): Esri cinza-claro / cinza-escuro, conforme o tema */
   const TILE = () => 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_' + (document.documentElement.getAttribute('data-tema') === 'claro' ? 'Light' : 'Dark') + '_Gray_Base/MapServer/tile/';
@@ -280,31 +280,27 @@
   function erro(m) { const e = $('#erro'); e.textContent = m; e.hidden = false; }
   function limparErro() { $('#erro').hidden = true; }
 
-  /* desenho com mapa de fundo (Esri, sem nomes). Se o mapa não carregar, o desenho aparece igual, sem o fundo. */
+  /* mapa Leaflet nas cores do app: fundo Esri cinza (sem nomes de cidade; os nomes são do app), ida cheia, volta tracejada */
+  let lfMapa = null;
   function desenhar(pts, trechos) {
-    const W = 640, H = 320, P = 40, todos = trechos.flatMap(t => t.coords).concat(pts.map(m => [m.lon, m.lat]));
-    const mx = lon => (lon + 180) / 360, my = lat => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
-    const xs = todos.map(c => mx(c[0])), ys = todos.map(c => my(c[1]));
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const zf = Math.max(3, Math.min(12, Math.log2(Math.min((W - 2 * P) / Math.max(x1 - x0, 1e-9), (H - 2 * P) / Math.max(y1 - y0, 1e-9)) / 256)));
-    const z = Math.floor(zf), S = 256 * 2 ** zf, lado = 256 * 2 ** (zf - z), ox = W / 2 - (x0 + x1) / 2 * S, oy = H / 2 - (y0 + y1) / 2 * S, N = 2 ** z;
-    const pt = c => [mx(c[0]) * S + ox, my(c[1]) * S + oy];
-    let fundo = '';
-    for (let tx = Math.floor(-ox / lado); tx * lado + ox < W; tx++) for (let ty = Math.floor(-oy / lado); ty * lado + oy < H; ty++) {
-      if (ty < 0 || ty >= N) continue; const tw = ((tx % N) + N) % N;
-      fundo += '<image href="' + TILE() + z + '/' + ty + '/' + tw + '" x="' + (tx * lado + ox).toFixed(1) + '" y="' + (ty * lado + oy).toFixed(1) + '" width="' + (lado + 0.6).toFixed(1) + '" height="' + (lado + 0.6).toFixed(1) + '" preserveAspectRatio="none"/>';
-    }
-    const d = cs => cs.map((c, i) => { const p = pt(c); return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('');
-    let linhas = '';
-    trechos.forEach(t => { const dd = d(t.coords); linhas += '<path class="m-sombra" d="' + dd + '"/><path class="m-linha ' + (t.volta ? 'volta' : 'ida') + '" d="' + dd + '"/>'; });
-    const marc = pts.map((m, i) => {
-      const p = pt([m.lon, m.lat]), base = i === 0, dir = p[0] < W * 0.62 ? 1 : -1;
-      return '<g class="m-pino' + (base ? ' base' : '') + '"><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (base ? 12 : 10.5) + '"/>' +
-        '<text class="m-num" x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="middle">' + (base ? 'B' : i) + '</text>' +
-        '<text class="m-nome" x="' + (p[0] + dir * 16).toFixed(1) + '" y="' + (p[1] + 4.5).toFixed(1) + '" text-anchor="' + (dir > 0 ? 'start' : 'end') + '">' + esc(m.nome) + '</text></g>';
-    }).join('');
-    $('#res-mapa').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="m-svg" aria-hidden="true"><g class="m-fundo">' + fundo + '</g>' + linhas + marc +
-      '<text class="m-cred" x="' + (W - 6) + '" y="' + (H - 6) + '" text-anchor="end">Mapa: Esri, HERE, Garmin, © OpenStreetMap</text></svg>';
+    const el = $('#res-mapa');
+    if (lfMapa) { try { lfMapa.remove(); } catch (e) { /* ok */ } lfMapa = null; }
+    el.innerHTML = '';
+    if (!window.L || !pts.length) return;
+    const L = window.L, ll = c => [c[1], c[0]];
+    const lf = lfMapa = L.map(el, { zoomControl: true, attributionControl: false, scrollWheelZoom: false, zoomSnap: 0.25, minZoom: 3, maxZoom: 14 });
+    L.tileLayer(TILE() + '{z}/{y}/{x}', { maxNativeZoom: 12, maxZoom: 14 }).addTo(lf);
+    L.control.attribution({ prefix: false, position: 'bottomright' }).addAttribution('Mapa: Esri, HERE, Garmin, © OpenStreetMap').addTo(lf);
+    L.control.scale({ imperial: false, position: 'bottomleft', maxWidth: 90 }).addTo(lf);
+    trechos.forEach(t => { const cs = t.coords.map(ll); L.polyline(cs, { className: 'm-sombra', interactive: false }).addTo(lf); L.polyline(cs, { className: 'm-linha ' + (t.volta ? 'volta' : 'ida'), interactive: false }).addTo(lf); });
+    const todos = trechos.flatMap(t => t.coords).concat(pts.map(m => [m.lon, m.lat])).map(ll);
+    pts.forEach((m, i) => {
+      const base = i === 0;
+      const mk = L.marker([m.lat, m.lon], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'm-pino' + (base ? ' base' : ''), html: '<span>' + (base ? 'B' : i) + '</span>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(lf);
+      mk.bindTooltip(esc(m.nome), { permanent: true, direction: 'right', offset: [14, 0], className: 'm-nome', interactive: false });
+    });
+    lf.fitBounds(L.latLngBounds(todos), { padding: [34, 34], maxZoom: 12, animate: false });
+    setTimeout(() => { try { lf.invalidateSize(false); lf.fitBounds(L.latLngBounds(todos), { padding: [34, 34], maxZoom: 12, animate: false }); } catch (e) { /* ok */ } }, 60);
   }
   function textoPedagio(ida, volta) {
     const f = v => v === true ? 'com pedágio' : v === false ? 'sem pedágio' : 'não deu para saber';

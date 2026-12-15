@@ -52,7 +52,7 @@ h1{margin:0 0 4px;font-family:"Barlow Semi Condensed";font-weight:700;font-size:
 .stats small{display:block;color:var(--mudo);font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .stats b{font-family:"Barlow Semi Condensed";font-weight:700;font-size:1.25rem}
 .mapa{margin:14px 0 4px;border-radius:12px;border:1px solid var(--linha);background:var(--sup2);overflow:hidden}
-.mapa svg{display:block;width:100%;height:auto}
+.mapa{height:320px}
 .acoes{display:flex;gap:10px;margin-top:12px}
 .sec{flex:1;height:46px;border-radius:12px;border:1.5px solid var(--linha);background:var(--sup);font-weight:600;cursor:pointer}
 .sec:hover{border-color:var(--aqua)}
@@ -120,12 +120,6 @@ h1{margin:0 0 4px;font-family:"Barlow Semi Condensed";font-weight:700;font-size:
 .m-linha{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .m-linha.ida{stroke:var(--aqua);stroke-width:4.5}
 .m-linha.volta{stroke:#F0A23B;stroke-width:3.5;stroke-dasharray:3 8}
-.m-pino circle{fill:var(--aqua);stroke:var(--papel);stroke-width:3.5}
-.m-pino.base circle{fill:var(--sup);stroke:var(--acento);stroke-width:4}
-.m-num{font:800 11px "Barlow Semi Condensed",sans-serif;fill:var(--priTxt)}
-.m-pino.base .m-num{fill:var(--acento)}
-.m-nome{font:700 14px "Barlow Semi Condensed",sans-serif;fill:var(--tinta);stroke:var(--papel);stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
-.m-cred{font:500 9px "Barlow",sans-serif;fill:var(--mudo);stroke:var(--papel);stroke-width:3px;paint-order:stroke}
 .trechos li i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;margin-right:8px;border-radius:50%;background:var(--tealBg);color:var(--acento);font-size:.72rem;font-weight:700}
 .trechos li small{color:#C9811C;font-weight:600}
 .pedagio{margin:10px 0 0;font-size:.84rem;color:var(--tinta2)}
@@ -148,3 +142,15 @@ h1{margin:0 0 4px;font-family:"Barlow Semi Condensed";font-weight:700;font-size:
 /* dentro da janela flutuante de outro app: sem o topo e sem o botão instalar */
 html.embutido .topo,html.embutido .rodape{display:none}
 html.embutido .app{padding-top:14px;max-width:none}
+
+/* Leaflet nas cores do app */
+.mapa .leaflet-container{width:100%;height:100%;background:var(--sup2);font-family:inherit;outline:none}
+html[data-tema="escuro"] .mapa .leaflet-tile-pane{filter:hue-rotate(160deg) saturate(.7) brightness(.95)}
+.m-pino{background:none;border:0}
+.m-pino span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--aqua);border:3px solid var(--papel);box-sizing:border-box;font:800 11px "Barlow Semi Condensed",sans-serif;color:var(--priTxt)}
+.m-pino.base span{background:var(--sup);border:4px solid var(--acento);color:var(--acento)}
+.leaflet-tooltip.m-nome{background:transparent;border:0;box-shadow:none;padding:0;font:700 14px "Barlow Semi Condensed",sans-serif;color:var(--tinta);text-shadow:-1.5px 0 var(--papel),1.5px 0 var(--papel),0 -1.5px var(--papel),0 1.5px var(--papel)}
+.leaflet-tooltip.m-nome:before{display:none}
+.mapa .leaflet-control-attribution{background:color-mix(in srgb,var(--sup) 80%,transparent);color:var(--mudo);font:500 9px Barlow,sans-serif}
+.mapa .leaflet-control-scale-line{background:color-mix(in srgb,var(--sup) 80%,transparent);color:var(--tinta);border-color:var(--aqua);font:600 10px Barlow,sans-serif}
+.mapa .leaflet-bar a{background:var(--sup);color:var(--tinta);border-color:var(--linha)}

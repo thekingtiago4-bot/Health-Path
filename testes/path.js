@@ -81,7 +81,7 @@ const AQA = [-48.1753, -21.793];
   igual([await p.innerText('#res-ida'), await p.innerText('#res-volta')], ['190,0 km', '95,0 km'], 'ida até a última cidade e volta direta para a base, separadas');
   igual(await p.innerText('#res-valor'), 'R$ 390,45', 'frete = KM total × faixa do motorista (285 × faixa) = R$ 390,45');
   verdade(/ida com pedágio · volta sem pedágio/.test(await p.innerText('#res-pedagio')), 'avisa se a ida e a volta passam por pedágio (sem inventar valor)');
-  verdade(await p.locator('#res-mapa svg image').count() > 0 && tiles > 0 && await p.locator('#res-mapa .m-linha.ida').count() === 2 && await p.locator('#res-mapa .m-linha.volta').count() === 1, 'mapa com fundo, ida em linha cheia e volta tracejada');
+  verdade(await p.locator('#res-mapa .leaflet-tile').count() > 0 && tiles > 0 && await p.locator('#res-mapa .m-linha.ida').count() === 2 && await p.locator('#res-mapa .m-linha.volta').count() === 1 && await p.locator('#res-mapa .m-pino').count() >= 3, 'mapa Leaflet com fundo, ida em linha cheia e volta tracejada');
   verdade(/Jaú/.test(await p.innerText('#res-mapa')) && /Esri/.test(await p.innerText('#res-mapa')), 'mapa com os nomes das cidades e o crédito do mapa');
   verdade(tabelaPedidos === 1, 'a ordem usa a distância pela estrada (uma consulta só para todas as cidades)');
   verdade(JSON.stringify(pedidos).match(/Carlos Primeiro|FGX|Jaú|Araraquara/i) === null, 'para o serviço de rotas só vão coordenadas (nada de nome, placa ou valor)');
